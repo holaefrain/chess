@@ -18,6 +18,9 @@ public class ChessGame {
     private ChessPosition enPassantTarget;
     private ChessPosition enPassantVictim;
 
+    //set by resignation, checkmate, or stalmate; saved with the game by gson
+    private boolean gameOver;
+
     public ChessGame() {
         this.board = new ChessBoard();
         this.board.resetBoard();
@@ -38,6 +41,15 @@ public class ChessGame {
      */
     public void setTeamTurn(TeamColor team) {
         this.teamTurn = team;
+        }
+
+        public boolean isGameOver() {
+        return gameOver;
+        }
+
+        //a finished game never starts again
+        public void endGame() {
+            gameOver = true;
         }
 
     /**
