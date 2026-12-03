@@ -44,6 +44,19 @@ public class GameplayService {
         return new MoveResult(game, username + " moved " + describe(move) + ".", outcome);
     }
 
+    public String resign(String authToken, int gameID)
+            throws UnauthorizedException, BadRequestException, DataAccessException {
+        String username = authenticator.authenticate(authToken).username();
+        GameData data = findGame(gameID);
+        if (!isPlayer(username, data)) {
+            throw new BadRequestException("Error: observers cannot resign");
+        }
+        requireInProgress(data.game());
+        data.game().endGame();
+        gameDAO.updateGame(data);
+        return username + " resigned. The game is over.";
+    }
+
     private GameData findGame(int gameID) throws BadRequestException, DataAccessException {
         GameData data = gameDAO.getGame(gameID);
         if (data == null) {
