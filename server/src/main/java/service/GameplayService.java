@@ -57,6 +57,16 @@ public class GameplayService {
         return username + " resigned. The game is over.";
     }
 
+    public String leave(String authToken, int gameID)
+            throws UnauthorizedException, BadRequestException, DataAccessException {
+        String username = authenticator.authenticate(authToken).username();
+        GameData data = findGame(gameID);
+        if (isPlayer(username, data)) {
+            gameDAO.updateGame(withoutPlayer(username, data));
+        }
+        return username + " left the game.";
+    }
+
     private GameData findGame(int gameID) throws BadRequestException, DataAccessException {
         GameData data = gameDAO.getGame(gameID);
         if (data == null) {
@@ -125,5 +135,12 @@ public class GameplayService {
         String squares = move.getStartPosition() + " to " + move.getEndPosition();
         ChessPiece.PieceType promotion = move.getPromotionPiece();
         return promotion == null ? squares : squares + ", promoting to " + promotion.name().toLowerCase();
+    }
+
+    //records are immutable, so freeing a seat means building a copy without that name
+    private static GameData withoutPlayer(String username, GameData data) {
+        String white = username.equals(data.whiteUsername()) ? null : data.whiteUsername();
+        String black = username.equals(data.blackUsername()) ? null : data.blackUsername();
+        return new GameData(data.gameID(), white, black, data.gameName(), data.game());
     }
 }
