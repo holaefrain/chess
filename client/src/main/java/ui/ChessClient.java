@@ -198,7 +198,7 @@ public class ChessClient {
         return "Joined " + game.gameName() + " as " + color + ". Type help to see the game commands.";
     }
 
-    private String observe(String[] params) throws ResponseException {        
+    private String observe(String[] params) throws ResponseException {
         if (params.length != 1) {
             return "Usage: observe <NUMBER>";
         }
@@ -207,7 +207,7 @@ public class ChessClient {
             return NO_SUCH_GAME;
         }
         enterGame(game, null);
-        return "Observing " + game.gameName() + ". Type help to see the game commands.";    
+        return "Observing " + game.gameName() + ". Type help to see the game commands.";
     }
 
     //color is null for an observer
