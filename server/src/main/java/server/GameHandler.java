@@ -2,12 +2,12 @@ package server;
 
 import dataaccess.DataAccessException;
 import io.javalin.http.Context;
-import service.AlreadyTakenException;
-import service.BadRequestException;
 import service.CreateGameRequest;
 import service.GameService;
 import service.JoinGameRequest;
-import service.UnauthorizedException;
+import service.exception.AlreadyTakenException;
+import service.exception.BadRequestException;
+import service.exception.UnauthorizedException;
 
 public class GameHandler {
     private final GameService gameService;

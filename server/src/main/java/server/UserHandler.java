@@ -2,12 +2,12 @@ package server;
 
 import dataaccess.DataAccessException;
 import io.javalin.http.Context;
-import service.AlreadyTakenException;
-import service.BadRequestException;
 import service.LoginRequest;
 import service.RegisterRequest;
-import service.UnauthorizedException;
 import service.UserService;
+import service.exception.AlreadyTakenException;
+import service.exception.BadRequestException;
+import service.exception.UnauthorizedException;
 
 public class UserHandler {
     private final UserService userService;

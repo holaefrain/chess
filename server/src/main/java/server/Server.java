@@ -10,13 +10,13 @@ import dataaccess.sql.MySqlGameDAO;
 import dataaccess.sql.MySqlUserDAO;
 import io.javalin.*;
 import server.websocket.WebSocketHandler;
-import service.AlreadyTakenException;
-import service.BadRequestException;
 import service.ClearService;
 import service.GameService;
 import service.GameplayService;
-import service.UnauthorizedException;
 import service.UserService;
+import service.exception.AlreadyTakenException;
+import service.exception.BadRequestException;
+import service.exception.UnauthorizedException;
 
 public class Server {
 

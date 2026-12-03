@@ -9,6 +9,7 @@ import dataaccess.UserDAO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import service.exception.UnauthorizedException;
 
 public class ClearServiceTests {
     private UserDAO userDAO;

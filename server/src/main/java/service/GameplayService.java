@@ -8,6 +8,8 @@ import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
 import model.GameData;
+import service.exception.BadRequestException;
+import service.exception.UnauthorizedException;
 
 //rules for a game in progress; says what happened but never who should hear it
 public class GameplayService {

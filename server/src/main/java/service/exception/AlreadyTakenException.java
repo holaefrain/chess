@@ -1,4 +1,4 @@
-package service;
+package service.exception;
 
 public class AlreadyTakenException extends Exception {
     public AlreadyTakenException() {
