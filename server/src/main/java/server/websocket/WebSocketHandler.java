@@ -45,14 +45,16 @@ public class WebSocketHandler {
     }
 
     private void dispatch(Session session, String json)
-            throws UnauthorizedException, BadRequestException, InvalidMoveException, DataAccessException {        UserGameCommand command = GSON.fromJson(json, UserGameCommand.class);
+            throws UnauthorizedException, BadRequestException, InvalidMoveException, DataAccessException {
+        UserGameCommand command = GSON.fromJson(json, UserGameCommand.class);
         if (command == null || command.getCommandType() == null || command.getGameID() == null) {
             throw new BadRequestException();
         }
         switch (command.getCommandType()) {
             case CONNECT -> connect(session, command);
-            case MAKE_MOVE -> makeMove(session, GSON.fromJson(json, MakeMoveCommand.class));            default -> throw new BadRequestException("Error: that command is not supported yet");
+            case MAKE_MOVE -> makeMove(session, GSON.fromJson(json, MakeMoveCommand.class));
             case RESIGN -> resign(command);
+            default -> throw new BadRequestException("Error: that command is not supported yet");
         }
     }
 
@@ -84,7 +86,7 @@ public class WebSocketHandler {
         String notification = service.resign(command.getAuthToken(), gameID);
         connections.broadcast(gameID, new NotificationMessage(notification));
     }
-    
+
     //every error must contain the word Error, whatever raised it
     private static String errorText(Exception ex) {
         String message = ex.getMessage();

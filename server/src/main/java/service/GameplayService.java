@@ -76,7 +76,7 @@ public class GameplayService {
         return "an observer";
     }
 
-        private static void requireInProgress(ChessGame game) throws BadRequestException {
+    private static void requireInProgress(ChessGame game) throws BadRequestException {
         if (game.isGameOver()) {
             throw new BadRequestException("Error: the game is over");
         }
@@ -126,5 +126,4 @@ public class GameplayService {
         ChessPiece.PieceType promotion = move.getPromotionPiece();
         return promotion == null ? squares : squares + ", promoting to " + promotion.name().toLowerCase();
     }
-    
 }
