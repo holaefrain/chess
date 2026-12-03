@@ -51,6 +51,9 @@ public class ChessClient {
         String command = tokens[0].toLowerCase();
         String[] params = Arrays.copyOfRange(tokens, 1, tokens.length);
         try {
+            if (state == State.IN_GAME) {
+                return evalInGame(command, params);
+            }
             if (state == State.SIGNED_OUT) {
                 return evalSignedOut(command, params);
             }
@@ -97,6 +100,18 @@ public class ChessClient {
             case "observe" -> observe(params);
             default -> UNKNOWN_COMMAND;
         };
+    }
+
+    //the game says when the user has left; this only notices and returns to the menu
+    private String evalInGame(String command, String[] params) throws ResponseException {
+        try {
+            return gameplay.eval(command, params);
+        } finally {
+            if (gameplay.hasLeft()) {
+                gameplay = null;
+                state = State.SIGNED_IN;
+            }
+        }
     }
 
     private String register(String[] params) throws ResponseException {
