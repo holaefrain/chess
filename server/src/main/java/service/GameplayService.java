@@ -1,5 +1,9 @@
 package service;
 
+import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPiece;
+import chess.InvalidMoveException;
 import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
@@ -23,6 +27,23 @@ public class GameplayService {
         return new ConnectResult(data.game(), notification);
     }
 
+    public MoveResult makeMove(String authToken, int gameID, ChessMove move)
+            throws UnauthorizedException, BadRequestException, InvalidMoveException, DataAccessException {
+        String username = authenticator.authenticate(authToken).username();
+        GameData data = findGame(gameID);
+        ChessGame game = data.game();
+        requireInProgress(game);
+        requireTurn(username, data);
+        if (move == null || move.getStartPosition() == null || move.getEndPosition() == null) {
+            throw new BadRequestException("Error: no move was given");
+        }
+        game.makeMove(move);
+        String outcome = settleOutcome(game, data);
+        //saved after settling so a finished game is stored as finished
+        gameDAO.updateGame(data);
+        return new MoveResult(game, username + " moved " + describe(move) + ".", outcome);
+    }
+
     private GameData findGame(int gameID) throws BadRequestException, DataAccessException {
         GameData data = gameDAO.getGame(gameID);
         if (data == null) {
@@ -41,4 +62,6 @@ public class GameplayService {
         }
         return "an observer";
     }
+
+    
 }
