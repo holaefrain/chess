@@ -11,6 +11,8 @@ import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
+import java.util.Collection;
+import java.util.List;
 
 import java.util.function.Consumer;
 
@@ -63,6 +65,7 @@ public class GameplayClient implements ServerMessageObserver {
             case "help" -> help();
             case "redraw" -> redraw();
             case "move" -> move(params);
+            case "highlight" -> highlight(params);
             case "resign" -> askToResign();
             case "leave" -> leave();
             default -> ChessClient.UNKNOWN_COMMAND;
@@ -179,6 +182,23 @@ public class GameplayClient implements ServerMessageObserver {
         return "Resignation sent.";
     }
 
+    private String highlight(String[] params) {
+        ChessGame current = game;
+        if (current == null) {
+            return NOT_LOADED;
+        }
+        ChessPosition position = params.length == 1 ? parsePosition(params[0]) : null;
+        if (position == null) {
+            return "Usage: highlight <SQUARE>, for example: highlight e2";
+        }
+        Collection<ChessMove> moves = current.validMoves(position);
+        if (moves == null) {
+            return "There is no piece on " + position + ".";
+        }
+        List<ChessPosition> targets = moves.stream().map(ChessMove::getEndPosition).toList();
+        return BoardRenderer.render(current.getBoard(), perspective(), position, targets);
+    }
+
     private String drawBoard(ChessGame current) {
         return BoardRenderer.render(current.getBoard(), perspective()) + caption(current);
     }
@@ -201,6 +221,7 @@ public class GameplayClient implements ServerMessageObserver {
     private static String help() {
         return String.join("\n",
                 ChessClient.helpLine("move <FROM> <TO> [PIECE]", "move a piece, e.g. move e7 e8 queen"),
+                ChessClient.helpLine("highlight <SQUARE>", "show the legal moves for the piece on a square"),
                 ChessClient.helpLine("resign", "forfeit the game; you stay in it to watch"),
                 ChessClient.helpLine("redraw", "draw the board again"),
                 ChessClient.helpLine("leave", "leave the game and go back to the menu"),
