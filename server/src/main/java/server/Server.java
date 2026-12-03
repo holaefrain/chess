@@ -9,10 +9,12 @@ import dataaccess.sql.MySqlAuthDAO;
 import dataaccess.sql.MySqlGameDAO;
 import dataaccess.sql.MySqlUserDAO;
 import io.javalin.*;
+import server.websocket.WebSocketHandler;
 import service.AlreadyTakenException;
 import service.BadRequestException;
 import service.ClearService;
 import service.GameService;
+import service.GameplayService;
 import service.UnauthorizedException;
 import service.UserService;
 
@@ -54,6 +56,7 @@ public class Server {
         ClearHandler clearHandler = new ClearHandler(new ClearService(userDAO, gameDAO, authDAO));
         UserHandler userHandler = new UserHandler(new UserService(userDAO, authDAO));
         GameHandler gameHandler = new GameHandler(new GameService(gameDAO, authDAO));
+        WebSocketHandler webSocketHandler = new WebSocketHandler(new GameplayService(gameDAO, authDAO));
 
         javalin.delete("/db", clearHandler::clear);
         javalin.post("/user", userHandler::register);
@@ -62,6 +65,7 @@ public class Server {
         javalin.get("/game", gameHandler::listGames);
         javalin.post("/game", gameHandler::createGame);
         javalin.put("/game", gameHandler::joinGame);
+        javalin.ws("/game", webSocketHandler::configure);
     }
 
     // Javalin picks the most specific match, so Exception only catches what's left
