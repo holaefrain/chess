@@ -53,8 +53,8 @@ public class WebSocketHandler {
         switch (command.getCommandType()) {
             case CONNECT -> connect(session, command);
             case MAKE_MOVE -> makeMove(session, GSON.fromJson(json, MakeMoveCommand.class));
+            case LEAVE -> leave(session, command);
             case RESIGN -> resign(command);
-            default -> throw new BadRequestException("Error: that command is not supported yet");
         }
     }
 
@@ -84,6 +84,15 @@ public class WebSocketHandler {
             throws UnauthorizedException, BadRequestException, DataAccessException {
         int gameID = command.getGameID();
         String notification = service.resign(command.getAuthToken(), gameID);
+        connections.broadcast(gameID, new NotificationMessage(notification));
+    }
+
+    //the leaver is removed first, so the broadcast reaches only the people still there
+    private void leave(Session session, UserGameCommand command)
+            throws UnauthorizedException, BadRequestException, DataAccessException {
+        int gameID = command.getGameID();
+        String notification = service.leave(command.getAuthToken(), gameID);
+        connections.remove(session);
         connections.broadcast(gameID, new NotificationMessage(notification));
     }
 
