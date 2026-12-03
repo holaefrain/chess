@@ -1,6 +1,9 @@
 package ui;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPiece;
+import chess.ChessPosition;
 import client.ResponseException;
 import client.ServerFacade;
 import client.ServerMessageObserver;
@@ -14,6 +17,11 @@ import java.util.function.Consumer;
 //one game being played or watched: sends in-game commands and shows what the server pushes
 public class GameplayClient implements ServerMessageObserver {
     private static final String NOT_LOADED = "The board has not arrived yet. Try again in a moment.";
+
+    private static final String MOVE_USAGE =
+            "Usage: move <FROM> <TO> [QUEEN|ROOK|BISHOP|KNIGHT], for example: move e2 e4";
+    private static final int FIRST_ROW = 1;
+    private static final int LAST_ROW = 8;
 
     private final ServerFacade facade;
     private final String authToken;
@@ -49,6 +57,7 @@ public class GameplayClient implements ServerMessageObserver {
         return switch (command) {
             case "help" -> help();
             case "redraw" -> redraw();
+            case "move" -> move(params);
             case "leave" -> leave();
             default -> ChessClient.UNKNOWN_COMMAND;
         };
@@ -82,6 +91,71 @@ public class GameplayClient implements ServerMessageObserver {
         return "You left the game.";
     }
 
+    //the server checks legality; the board redraws when it accepts the move
+    private String move(String[] params) throws ResponseException {
+        if (playerColor == null) {
+            return "Observers cannot move pieces.";
+        }
+        ChessMove move = parseMove(params);
+        if (move == null) {
+            return MOVE_USAGE;
+        }
+        if (missingPromotion(move)) {
+            return "That pawn will promote. Add a piece, for example: move "
+                    + move.getStartPosition() + " " + move.getEndPosition() + " queen";
+        }
+        facade.makeMove(authToken, gameID, move);
+        return "Sent " + move.getStartPosition() + " to " + move.getEndPosition() + ".";
+    }
+
+    //null when the squares or the promotion piece cannot be read
+    private static ChessMove parseMove(String[] params) {
+        if (params.length < 2 || params.length > 3) {
+            return null;
+        }
+        ChessPosition from = parsePosition(params[0]);
+        ChessPosition to = parsePosition(params[1]);
+        ChessPiece.PieceType promotion = params.length == 3 ? parsePromotion(params[2]) : null;
+        boolean badPromotion = params.length == 3 && promotion == null;
+        if (from == null || to == null || badPromotion) {
+            return null;
+        }
+        return new ChessMove(from, to, promotion);
+    }
+
+    //null unless the text is a letter a-h followed by a digit 1-8
+    private static ChessPosition parsePosition(String text) {
+        if (text.length() != 2) {
+            return null;
+        }
+        int col = Character.toLowerCase(text.charAt(0)) - 'a' + 1;
+        int row = text.charAt(1) - '0';
+        ChessPosition position = new ChessPosition(row, col);
+        return position.isOnBoard() ? position : null;
+    }
+
+    private static ChessPiece.PieceType parsePromotion(String text) {
+        return switch (text.toUpperCase()) {
+            case "QUEEN", "Q" -> ChessPiece.PieceType.QUEEN;
+            case "ROOK", "R" -> ChessPiece.PieceType.ROOK;
+            case "BISHOP", "B" -> ChessPiece.PieceType.BISHOP;
+            case "KNIGHT", "N" -> ChessPiece.PieceType.KNIGHT;
+            default -> null;
+        };
+    }
+
+    //without this the server would only say the move is illegal, which hides the real reason
+    private boolean missingPromotion(ChessMove move) {
+        ChessGame current = game;
+        if (current == null || move.getPromotionPiece() != null) {
+            return false;
+        }
+        ChessPiece piece = current.getBoard().getPiece(move.getStartPosition());
+        int row = move.getEndPosition().getRow();
+        boolean pawn = piece != null && piece.getPieceType() == ChessPiece.PieceType.PAWN;
+        return pawn && (row == FIRST_ROW || row == LAST_ROW);
+    }
+
     private String drawBoard(ChessGame current) {
         return BoardRenderer.render(current.getBoard(), perspective()) + caption(current);
     }
@@ -103,6 +177,7 @@ public class GameplayClient implements ServerMessageObserver {
 
     private static String help() {
         return String.join("\n",
+                ChessClient.helpLine("move <FROM> <TO> [PIECE]", "move a piece, e.g. move e7 e8 queen"),
                 ChessClient.helpLine("redraw", "draw the board again"),
                 ChessClient.helpLine("leave", "leave the game and go back to the menu"),
                 ChessClient.helpLine("help", "show these commands"));
