@@ -194,11 +194,11 @@ public class ChessClient {
             return "Color must be WHITE or BLACK.";
         }
         facade.joinGame(authToken, game.gameID(), color);
-        return "Joined " + game.gameName() + " as " + color + ".\n" + drawBoard(game, color);
+        enterGame(game, color);
+        return "Joined " + game.gameName() + " as " + color + ". Type help to see the game commands.";
     }
 
-    //observing needs no server call until phase 6
-    private String observe(String[] params) {
+    private String observe(String[] params) throws ResponseException {        
         if (params.length != 1) {
             return "Usage: observe <NUMBER>";
         }
@@ -206,7 +206,16 @@ public class ChessClient {
         if (game == null) {
             return NO_SUCH_GAME;
         }
-        return "Observing " + game.gameName() + ".\n" + drawBoard(game, ChessGame.TeamColor.WHITE);
+        enterGame(game, null);
+        return "Observing " + game.gameName() + ". Type help to see the game commands.";    
+    }
+
+    //color is null for an observer
+    private void enterGame(GameData game, ChessGame.TeamColor color) throws ResponseException {
+        GameplayClient joining = new GameplayClient(facade, authToken, game.gameID(), color, display);
+        joining.connect();
+        gameplay = joining;
+        state = State.IN_GAME;
     }
 
     //null when the text is not a number from the last list
@@ -228,10 +237,6 @@ public class ChessClient {
         };
     }
 
-    private static String drawBoard(GameData game, ChessGame.TeamColor perspective) {
-        return BoardRenderer.render(game.game().getBoard(), perspective);
-    }
-
     private static String signedOutHelp() {
         return String.join("\n",
                 helpLine("register <USERNAME> <PASSWORD> <EMAIL>", "create an account"),
@@ -251,7 +256,7 @@ public class ChessClient {
                 helpLine("help", "show these commands"));
     }
 
-    private static String helpLine(String command, String description) {
+    static String helpLine(String command, String description) {
         return EscapeSequences.SET_TEXT_COLOR_BLUE + command
                 + EscapeSequences.RESET_TEXT_COLOR + " - " + description;
     }
