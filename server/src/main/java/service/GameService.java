@@ -9,22 +9,22 @@ import model.GameData;
 
 public class GameService {
     private final GameDAO gameDAO;
-    private final AuthDAO authDAO;
+    private final Authenticator authenticator;
 
     public GameService(GameDAO gameDAO, AuthDAO authDAO) {
         this.gameDAO = gameDAO;
-        this.authDAO = authDAO;
+        this.authenticator = new Authenticator(authDAO);
     }
 
     public ListGamesResult listGames(String authToken)
             throws UnauthorizedException, DataAccessException {
-        authenticate(authToken);
+        authenticator.authenticate(authToken);
         return new ListGamesResult(gameDAO.listGames());
     }
 
     public CreateGameResult createGame(String authToken, CreateGameRequest request)
             throws UnauthorizedException, BadRequestException, DataAccessException {
-        authenticate(authToken);
+        authenticator.authenticate(authToken);
 
         if (request == null || request.gameName() == null || request.gameName().isBlank()) {
             throw new BadRequestException();
@@ -38,7 +38,7 @@ public class GameService {
     public void joinGame(String authToken, JoinGameRequest request)
             throws UnauthorizedException, BadRequestException, AlreadyTakenException, DataAccessException {
         // Need username from token to put into game
-        AuthData auth = authenticate(authToken);
+        AuthData auth = authenticator.authenticate(authToken);
 
         if (request == null || request.gameID() == null) {
             throw new BadRequestException();
@@ -69,16 +69,6 @@ public class GameService {
         }
 
         gameDAO.updateGame(updated);
-    }
-
-    // Looks up token, returns AuthData so callers can read username
-    private AuthData authenticate(String authToken)
-            throws UnauthorizedException, DataAccessException {
-        AuthData auth = authToken == null ? null : authDAO.getAuth(authToken);
-        if (auth == null) {
-            throw new UnauthorizedException();
-        }
-        return auth;
     }
 
     private static ChessGame.TeamColor parseColor(String playerColor) throws BadRequestException {
