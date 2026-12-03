@@ -18,7 +18,7 @@ public class ChessGame {
     private ChessPosition enPassantTarget;
     private ChessPosition enPassantVictim;
 
-    //set by resignation, checkmate, or stalmate; saved with the game by gson
+    //set by resignation, checkmate, or stalemate; saved with the game by gson
     private boolean gameOver;
 
     public ChessGame() {
@@ -32,7 +32,7 @@ public class ChessGame {
      */
     public TeamColor getTeamTurn() {
         return teamTurn;
-        }
+    }
 
     /**
      * Sets which teams turn it is
@@ -41,16 +41,16 @@ public class ChessGame {
      */
     public void setTeamTurn(TeamColor team) {
         this.teamTurn = team;
-        }
+    }
 
-        public boolean isGameOver() {
+    public boolean isGameOver() {
         return gameOver;
-        }
+    }
 
-        //a finished game never starts again
-        public void endGame() {
-            gameOver = true;
-        }
+    //a finished game never starts again
+    public void endGame() {
+        gameOver = true;
+    }
 
     /**
      * Enum identifying the 2 possible teams in a chess game
