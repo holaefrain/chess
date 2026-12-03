@@ -63,5 +63,55 @@ public class GameplayService {
         return "an observer";
     }
 
+        private static void requireInProgress(ChessGame game) throws BadRequestException {
+        if (game.isGameOver()) {
+            throw new BadRequestException("Error: the game is over");
+        }
+    }
+
+    //observers hold no seat, so they are never the player to move
+    private static void requireTurn(String username, GameData data) throws BadRequestException {
+        if (!isPlayer(username, data)) {
+            throw new BadRequestException("Error: observers cannot move pieces");
+        }
+        if (!username.equals(seatHolder(data.game().getTeamTurn(), data))) {
+            throw new BadRequestException("Error: it is not your turn");
+        }
+    }
+
+    private static boolean isPlayer(String username, GameData data) {
+        return username.equals(data.whiteUsername()) || username.equals(data.blackUsername());
+    }
+
+    private static String seatHolder(ChessGame.TeamColor color, GameData data) {
+        return color == ChessGame.TeamColor.WHITE ? data.whiteUsername() : data.blackUsername();
+    }
+
+    //ends the game on checkmate or stalemate; returns what to announce, or null for nothing
+    private static String settleOutcome(ChessGame game, GameData data) {
+        ChessGame.TeamColor next = game.getTeamTurn();
+        String player = playerLabel(next, data);
+        if (game.isInCheckmate(next)) {
+            game.endGame();
+            return player + " is in checkmate. The game is over.";
+        }
+        if (game.isInStalemate(next)) {
+            game.endGame();
+            return player + " has no legal moves. The game ends in stalemate.";
+        }
+        return game.isInCheck(next) ? player + " is in check." : null;
+    }
+
+    //falls back to the color when the seat is empty because that player left
+    private static String playerLabel(ChessGame.TeamColor color, GameData data) {
+        String username = seatHolder(color, data);
+        return username == null ? color.name().toLowerCase() : username;
+    }
+
+    private static String describe(ChessMove move) {
+        String squares = move.getStartPosition() + " to " + move.getEndPosition();
+        ChessPiece.PieceType promotion = move.getPromotionPiece();
+        return promotion == null ? squares : squares + ", promoting to " + promotion.name().toLowerCase();
+    }
     
 }
