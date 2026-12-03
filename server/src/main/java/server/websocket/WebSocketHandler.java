@@ -52,6 +52,7 @@ public class WebSocketHandler {
         switch (command.getCommandType()) {
             case CONNECT -> connect(session, command);
             case MAKE_MOVE -> makeMove(session, GSON.fromJson(json, MakeMoveCommand.class));            default -> throw new BadRequestException("Error: that command is not supported yet");
+            case RESIGN -> resign(command);
         }
     }
 
@@ -74,6 +75,14 @@ public class WebSocketHandler {
         if (result.outcomeNotification() != null) {
             connections.broadcast(gameID, new NotificationMessage(result.outcomeNotification()));
         }
+    }
+
+    //the resigning player is told as well, so nobody is excluded
+    private void resign(UserGameCommand command)
+            throws UnauthorizedException, BadRequestException, DataAccessException {
+        int gameID = command.getGameID();
+        String notification = service.resign(command.getAuthToken(), gameID);
+        connections.broadcast(gameID, new NotificationMessage(notification));
     }
     
     //every error must contain the word Error, whatever raised it
