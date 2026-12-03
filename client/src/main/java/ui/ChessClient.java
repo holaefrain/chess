@@ -9,6 +9,7 @@ import model.GameData;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 
 //turns one line of user input into a server call and the text to show for it
 public class ChessClient {
@@ -16,22 +17,28 @@ public class ChessClient {
     public enum State {
         SIGNED_OUT,
         SIGNED_IN,
+        IN_GAME,
         QUIT
     }
 
-    private static final String UNKNOWN_COMMAND = "Unknown command. Type help to see what you can do.";
+    static final String UNKNOWN_COMMAND = "Unknown command. Type help to see what you can do.";
 
     private static final String NO_SUCH_GAME = "No game with that number. Use list to see the current games.";
 
     private final ServerFacade facade;
+    private final Consumer<String> display;
     private State state = State.SIGNED_OUT;
     private String authToken;
 
     //games in the order last shown; list number N is index N - 1
     private List<GameData> games = new ArrayList<>();
 
-    public ChessClient(ServerFacade facade) {
+    //non-null only while the user is inside a game
+    private GameplayClient gameplay;
+
+    public ChessClient(ServerFacade facade, Consumer<String> display) {
         this.facade = facade;
+        this.display = display;
     }
 
     public State state() {
