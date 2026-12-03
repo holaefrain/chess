@@ -33,6 +33,7 @@ public class GameplayClient implements ServerMessageObserver {
 
     //written by the websocket thread and read by the input thread
     private volatile ChessGame game;
+    private boolean confirmingResign;
     private boolean left;
 
     public GameplayClient(ServerFacade facade, String authToken, int gameID,
@@ -54,10 +55,15 @@ public class GameplayClient implements ServerMessageObserver {
     }
 
     public String eval(String command, String[] params) throws ResponseException {
+        //the line after resign is the answer to the confirmation, not a command
+        if (confirmingResign) {
+            return confirmResign(command);
+        }
         return switch (command) {
             case "help" -> help();
             case "redraw" -> redraw();
             case "move" -> move(params);
+            case "resign" -> askToResign();
             case "leave" -> leave();
             default -> ChessClient.UNKNOWN_COMMAND;
         };
@@ -156,6 +162,23 @@ public class GameplayClient implements ServerMessageObserver {
         return pawn && (row == FIRST_ROW || row == LAST_ROW);
     }
 
+    private String askToResign() {
+        if (playerColor == null) {
+            return "Observers cannot resign.";
+        }
+        confirmingResign = true;
+        return "Resign and forfeit the game? Type yes to confirm, anything else to cancel.";
+    }
+
+    private String confirmResign(String answer) throws ResponseException {
+        confirmingResign = false;
+        if (!answer.equals("yes") && !answer.equals("y")) {
+            return "Resignation cancelled.";
+        }
+        facade.resign(authToken, gameID);
+        return "Resignation sent.";
+    }
+
     private String drawBoard(ChessGame current) {
         return BoardRenderer.render(current.getBoard(), perspective()) + caption(current);
     }
@@ -178,6 +201,7 @@ public class GameplayClient implements ServerMessageObserver {
     private static String help() {
         return String.join("\n",
                 ChessClient.helpLine("move <FROM> <TO> [PIECE]", "move a piece, e.g. move e7 e8 queen"),
+                ChessClient.helpLine("resign", "forfeit the game; you stay in it to watch"),
                 ChessClient.helpLine("redraw", "draw the board again"),
                 ChessClient.helpLine("leave", "leave the game and go back to the menu"),
                 ChessClient.helpLine("help", "show these commands"));
