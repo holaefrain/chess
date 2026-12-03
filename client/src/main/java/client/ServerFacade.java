@@ -45,6 +45,7 @@ public class ServerFacade {
         JoinGameRequest body = new JoinGameRequest(color.name(), gameID);
         http.send("PUT", "/game", authToken, body, null);
     }
+
     private record RegisterRequest(String username, String password, String email) {
     }
     private record LoginRequest(String username, String password) {
