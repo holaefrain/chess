@@ -65,7 +65,7 @@ public class Server {
         javalin.get("/game", gameHandler::listGames);
         javalin.post("/game", gameHandler::createGame);
         javalin.put("/game", gameHandler::joinGame);
-        javalin.ws("/game", webSocketHandler::configure);
+        javalin.ws("/ws", webSocketHandler::configure);
     }
 
     // Javalin picks the most specific match, so Exception only catches what's left
