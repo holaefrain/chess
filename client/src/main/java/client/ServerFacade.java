@@ -6,7 +6,7 @@ import model.AuthData;
 import model.GameData;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
-import websocket.commmands.UserGameCommand.CommandType;
+import websocket.commands.UserGameCommand.CommandType;
 
 import java.util.List;
 
@@ -18,7 +18,7 @@ public class ServerFacade {
 
     //open only while the user is inside a game
     private WebsocketCommunicator websocket;
-    
+
     public ServerFacade(int port) {
         http = new HttpCommunicator("http://localhost:" + port);
         websocketUrl = "ws://localhost:" + port + "/ws";
