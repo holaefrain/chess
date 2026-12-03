@@ -1,5 +1,6 @@
 package server.websocket;
 
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import io.javalin.websocket.WsConfig;
@@ -7,7 +8,9 @@ import org.eclipse.jetty.websocket.api.Session;
 import service.BadRequestException;
 import service.ConnectResult;
 import service.GameplayService;
+import service.MoveResult;
 import service.UnauthorizedException;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -42,14 +45,13 @@ public class WebSocketHandler {
     }
 
     private void dispatch(Session session, String json)
-            throws UnauthorizedException, BadRequestException, DataAccessException {
-        UserGameCommand command = GSON.fromJson(json, UserGameCommand.class);
+            throws UnauthorizedException, BadRequestException, InvalidMoveException, DataAccessException {        UserGameCommand command = GSON.fromJson(json, UserGameCommand.class);
         if (command == null || command.getCommandType() == null || command.getGameID() == null) {
             throw new BadRequestException();
         }
         switch (command.getCommandType()) {
             case CONNECT -> connect(session, command);
-            default -> throw new BadRequestException("Error: that command is not supported yet");
+            case MAKE_MOVE -> makeMove(session, GSON.fromJson(json, MakeMoveCommand.class));            default -> throw new BadRequestException("Error: that command is not supported yet");
         }
     }
 
@@ -62,6 +64,18 @@ public class WebSocketHandler {
         connections.broadcastExcept(gameID, session, new NotificationMessage(result.notification()));
     }
 
+    private void makeMove(Session session, MakeMoveCommand command)
+            throws UnauthorizedException, BadRequestException, InvalidMoveException, DataAccessException {
+        int gameID = command.getGameID();
+        MoveResult result = service.makeMove(command.getAuthToken(), gameID, command.getMove());
+        connections.broadcast(gameID, new LoadGameMessage(result.game()));
+        connections.broadcastExcept(gameID, session, new NotificationMessage(result.moveNotification()));
+        //check, checkmate and stalemate matter to the mover too, so nobody is excluded
+        if (result.outcomeNotification() != null) {
+            connections.broadcast(gameID, new NotificationMessage(result.outcomeNotification()));
+        }
+    }
+    
     //every error must contain the word Error, whatever raised it
     private static String errorText(Exception ex) {
         String message = ex.getMessage();
